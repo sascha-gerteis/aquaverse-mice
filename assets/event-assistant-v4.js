@@ -25,14 +25,14 @@
   wrap.append(input);return wrap
  }
  function fields(list){const row=el('div','assistant-fields');list.forEach(args=>row.append(field(...args)));body.append(row)}
- function setDate(value){if(value&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<todayISO))return false;const x=$('eventDate');let old=x.value;x.value=value;if(value&&(!x.value||!x.validity.valid)){x.value=old;return false}x.dispatchEvent(new Event('input',{bubbles:true}));return true}
- function checkPage(){if(phase===1){if(!validGuests()){reply.textContent='Enter a total of 1–5,000 guests.';return false}if(!$('eventDate').validity.valid){reply.textContent='Choose a valid date today or later, or leave it flexible.';return false}}if(phase===5&&$('contactEmail').value&&!$('contactEmail').validity.valid){reply.textContent='Please check the email address.';return false}return true}
+ function setDate(value){return setPreferredDate(value)}
+ function checkPage(){if(phase===1){if(!validGuests()){reply.textContent='Enter a total of 1–5,000 guests.';return false}if(!dateComplete()){reply.textContent=dateState().message;return false}}if(phase===5&&$('contactEmail').value&&!$('contactEmail').validity.valid){reply.textContent='Please check the email address.';return false}return true}
  function draw(){
   body.replaceChildren();progress.replaceChildren();
   stages.forEach((s,i)=>{const b=button(s,i<phase?'done':'',()=>{if(checkPage())go(i)});b.setAttribute('aria-label',s+' step '+(i+1));if(i===phase)b.setAttribute('aria-current','step');progress.append(b)});
   body.append(el('h3','',captions[phase]),el('div','chat-bubble',(phase===0?'Hey! I’m your Ghostbusters event assistant. ':'')+guidance[phase]));
   if(phase===0){grid(events.map((e,i)=>({id:i,name:e.name,desc:e.tag})),i=>plan.event===i,setEvent)}
-  if(phase===1){fields([['adults','Adults'],['children','Children'],['eventDate','Preferred event date'],['arrival','Arrival time']]);body.append(button('My date is flexible','chat-secondary',()=>{setDate('');draw()}));heading('Quick adult guest counts');grid([50,100,250,500,1000,2000].map(n=>({id:n,name:n.toLocaleString()+' adults'})),n=>num('adults')===n,n=>{$('adults').value=String(n);$('adults').dispatchEvent(new Event('input'));sync()})}
+  if(phase===1){const dateHost=el('div','date-picker-host');body.append(dateHost);mountDatePicker(dateHost);fields([['adults','Adults'],['children','Children'],['arrival','Arrival time',true]]);heading('Quick adult guest counts');grid([50,100,250,500,1000,2000].map(n=>({id:n,name:n.toLocaleString()+' adults'})),n=>num('adults')===n,n=>{$('adults').value=String(n);$('adults').dispatchEvent(new Event('input'));sync()})}
   if(phase===2){heading('Event spaces · choose one or more');grid(spaces.map(s=>({id:s.id,name:s.name})),id=>selectedSpaces.has(id),setSpaceSelection);body.append(button('Use suggested venue: '+spaces.find(s=>s.id===recommended()).name,'chat-secondary',()=>{chooseOnlySpace(recommended());draw()}));heading('Event package');grid(packages.map(p=>({id:p.id,name:p.name,desc:p.rate})),id=>plan.pkg===id,id=>{plan.pkg=id;sync()})}
   if(phase===3){heading('Buffet level');grid(foods.map(f=>({id:f.id,name:f.name,desc:f.rate?money(f.rate)+' per guest':'No additional buffet'})),id=>plan.food===id,id=>{plan.food=id;sync()});fields([['cuisine','Cuisine'],['mealTiming','Meal timing'],['mealService','Meal service',true],['dietary','Dietary requirements',true]]);heading('Food stations and beverages · optional');grid(stationNames.map(n=>({id:n,name:n})),n=>plan.stations.has(n),n=>{if(plan.stations.has(n))plan.stations.delete(n);else plan.stations.add(n);sync()})}
   if(phase===4){grid(addons.map(a=>({id:a.id,name:a.name,desc:a.rate?money(a.rate)+' starting estimate':a.id==='kart'||a.id==='cabana'?a.desc:'Price on request'})),id=>plan.addons.has(id),id=>{if(plan.addons.has(id))plan.addons.delete(id);else plan.addons.add(id);sync()});const qty=[];if(plan.addons.has('kart'))qty.push(['kartAdults','Go-kart adults'],['kartChildren','Go-kart children']);if(plan.addons.has('cabana'))qty.push(['cabanaQty','Cabanas']);if(qty.length){heading('Quantities');fields(qty)}}
@@ -88,7 +88,7 @@ function command(part){
  document.addEventListener('mice-language-change',()=>{if(!panel.hidden)draw()});
  function close(){panel.hidden=true;launcher.hidden=false;if(lastFocus&&lastFocus.isConnected)lastFocus.focus()}
  window.openEventAssistant=open;document.querySelectorAll('.open-assistant').forEach(x=>x.onclick=()=>open());launcher.onclick=()=>open();$('assistantClose').onclick=close;$('assistantRestart').onclick=()=>{reply.textContent='You can change every detail; your existing draft has been kept.';go(0)};
- $('flexibleDate').onclick=()=>{setDate('');if(!panel.hidden)draw()};
+ document.addEventListener('preferred-date-change',()=>{if(!panel.hidden)live()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
  document.addEventListener('change',e=>{if(!panel.hidden&&!panel.contains(e.target)&&e.target.closest('#planner'))draw()});
  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&e.target.closest('[data-pkg],[data-food],[data-addon],[data-station],[data-plan-venue],[data-filter-space],[data-dining],[data-date],#addVenue'))setTimeout(draw,0)});
