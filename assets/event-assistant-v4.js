@@ -14,8 +14,8 @@
  function go(i){phase=Math.max(0,Math.min(6,i));try{localStorage.setItem(storageKey,String(phase))}catch(e){}setStep(stageToForm[phase]);draw()}
  function heading(s){body.append(el('div','assistant-heading',s))}
  function setEvent(i){if(!events[i])return false;if(plan.event!==i)selectEvent(i,true);return true}
- function recommended(){const i=plan.event;return i===10?'bumper':i===1?'wave':i===6?'party':'stage'}
- function chooseOnlySpace(id){selectedSpaces.clear();selectedSpaces.add(id);bookingIntent=false;syncSpaces();renderCalendar();sync()}
+ function recommended(){const i=plan.event;return i===10?'bumper':(i===1||i===6)?'wave':'stage'}
+ function chooseOnlySpace(id){if(!spaces.some(s=>s.id===id))return;selectedSpaces.clear();selectedSpaces.add(id);bookingIntent=false;syncSpaces();renderCalendar();sync()}
  function grid(items,isSelected,onClick){const g=el('div','chat-options');items.forEach(item=>{const b=button(item.name,isSelected(item.id)?'active':'',()=>{onClick(item.id);draw()});b.setAttribute('aria-pressed',String(isSelected(item.id)));if(item.desc)b.append(el('small','',item.desc));g.append(b)});body.append(g)}
  function field(id,label,full=false){
   const source=$(id),wrap=el('label','assistant-field'+(full?' full':''),label),input=source.cloneNode(true);
@@ -45,7 +45,7 @@
  function matchItem(list,value,alias={}){const v=norm(value);if(Object.prototype.hasOwnProperty.call(alias,v)){const id=alias[v];return list.find(x=>x.id===id)}const exact=list.find(x=>norm(x.name)===v||norm(x.id)===v);if(exact)return exact;const candidates=list.filter(x=>norm(x.name).includes(v));return v&&candidates.length===1?candidates[0]:null}
  const eventList=events.map((e,i)=>({id:i,name:e.name}));
  const eventAliases={'conference':2,'team building':1,'gala':5,'family day':0,'pool party':6,'glow party':10,'retreat':3,'celebration':7,'product launch':4,'school':8,'birthday':9};
- const venueAliases={'main stage':'stage','wave pool':'wave','glow arena':'bumper','ghostbusters':'bumper','pool party':'party'};
+ const venueAliases={'main stage':'stage','wave pool':'wave','glow arena':'bumper','ghostbusters':'bumper'};
  const extrasAliases={'dj':'dj','branding':'branding','go kart':'kart','go karts':'kart','cabanas':'cabana','photography':'photo','transport':'transfer','live show':'show','live shows':'show','surfing':'surf','mini golf':'golf','bumper cars':'bumperRide'};
  function writeField(id,val){let node=$(id),old=node.value;node.value=val;if(node.tagName==='SELECT'&&node.value!==val){node.value=old;return false}if(!node.validity.valid){node.value=old;return false}node.dispatchEvent(new Event('input',{bubbles:true}));return true}
  function thaiCommand(raw){
